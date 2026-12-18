@@ -1,0 +1,55 @@
+name: server-test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  live-server:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up Gradle 4.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '4.9'
+
+      - name: Prepare dev server
+        run: |
+          mkdir -p run
+          echo 'eula=true' > run/eula.txt
+          printf 'online-mode=false\nlevel-name=world\nmax-tick-time=-1\nspawn-protection=0\n' > run/server.properties
+
+      - name: Run live server behavior probe
+        continue-on-error: true
+        run: timeout 1200 gradle runServer -Pselftest --no-daemon
+
+      - name: Assert server behavior marker
+        shell: bash
+        run: |
+          FILE=build/aicitizens-server-result.txt
+          echo "=== result file ==="
+          cat "$FILE" 2>/dev/null || true
+          echo "=== latest.log tail ==="
+          tail -n 120 run/logs/latest.log 2>/dev/null || true
+          grep -q 'AICITIZENS_SERVER_TEST_RESULT: PASS' "$FILE" 2>/dev/null
+
+      - name: Upload server test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicitizens-server-test
+          path: |
+            build/aicitizens-server-result.txt
+            run/logs/latest.log
+          if-no-files-found: ignore
