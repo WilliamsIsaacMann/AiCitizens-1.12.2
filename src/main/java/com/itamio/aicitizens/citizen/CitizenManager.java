@@ -107,6 +107,12 @@ public final class CitizenManager {
             return;
         }
         citizen.rewire(server);
+        // A stub connection is not registered with NetworkSystem, so nobody calls
+        // NetHandlerPlayServer.update() for it. That update is the half of the vanilla
+        // player tick that runs EntityPlayerMP.onUpdateEntity() (collision/item pickup).
+        if (citizen.handler != null) {
+            citizen.handler.update();
+        }
         if (citizen.brain != null) {
             citizen.brain.tick();
         }
