@@ -1,0 +1,14 @@
+[{
+    "modid": "aicitizens",
+    "name": "Ai Citizens",
+    "description": "Record your Minecraft day, let AI generalize what you did, and grow persistent AI citizens that replay it with variations. Citizens join as real server players with natural names and appear in the tab list.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/WilliamsIsaacMann/AiCitizens-1.12.2",
+    "updateUrl": "",
+    "authorList": ["itamio"],
+    "credits": "Built on Forge 1.12.2. AI generalization uses any OpenAI-compatible endpoint.",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+}]

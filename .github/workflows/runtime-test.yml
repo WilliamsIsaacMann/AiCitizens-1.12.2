@@ -1,0 +1,82 @@
+name: runtime-test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  runtime-smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 8 for build
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
+      - name: Set up Gradle 4.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '4.9'
+
+      - name: Build mod jar
+        run: gradle build --no-daemon --warning-mode all
+
+      - name: Stage mod for runtime test
+        run: |
+          mkdir -p run/mods
+          cp build/libs/aicitizens-*.jar run/mods/
+          rm -f run/mods/*-sources.jar
+          ls -la run/mods/
+
+      - name: Launch Minecraft 1.12.2 Forge runtime smoke
+        id: launch
+        continue-on-error: true
+        uses: headlesshq/mc-runtime-test@5.0.0
+        env:
+          # Optional: add OPENCODE_API_KEY under Settings -> Secrets -> Actions.
+          # The selftest is offline by default and never requires a key.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        with:
+          mc: '1.12.2'
+          modloader: forge
+          java: '8'
+          mc-runtime-test: forge
+          xvfb: 'true'
+          cache-mc: 'false'
+          headlessmc-command: '--jvm "-DMcRuntimeGameTest=false -Daicitizens.selftest=true -Daicitizens.result=${{ github.workspace }}/aicitizens-result.txt"'
+
+      - name: Assert runtime smoke marker
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG=$(find . -name latest.log -print 2>/dev/null | head -1 || true)
+          RESULT="${{ github.workspace }}/aicitizens-result.txt"
+          : > smoke.log
+          if [ -n "$LOG" ]; then cat "$LOG" >> smoke.log; fi
+          if [ -f "$RESULT" ]; then cat "$RESULT" >> smoke.log; fi
+          echo "=== smoke marker ==="
+          grep 'AICITIZENS_TEST_RESULT:' smoke.log || true
+          if grep -q 'AICITIZENS_TEST_RESULT: PASS' "$RESULT" 2>/dev/null || grep -q 'AICITIZENS_TEST_RESULT: PASS' smoke.log; then
+            echo "PASS: runtime smoke marker found"
+            exit 0
+          fi
+          echo "FAIL: runtime smoke marker missing"
+          tail -n 200 smoke.log || true
+          exit 1
+
+      - name: Upload runtime artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aicitizens-runtime-smoke
+          path: |
+            aicitizens-result.txt
+            smoke.log
+          if-no-files-found: ignore
