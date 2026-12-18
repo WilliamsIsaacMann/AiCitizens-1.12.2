@@ -14,7 +14,11 @@ public final class CitizenNetHandler extends NetHandlerPlayServer {
 
     @Override
     public void update() {
-        // No keepalive / timeout: the citizen is ticked through the normal player list.
+        // NetHandlerPlayServer.update() normally drives EntityPlayerMP.onUpdateEntity(),
+        // which is where the vanilla player collision loop (item pickup) lives. The world
+        // tick calls EntityPlayerMP.onUpdate(), NOT onUpdateEntity(), so a fake player
+        // must still run this half itself. We skip the network position/keepalive checks.
+        this.player.onUpdateEntity();
     }
 
     @Override
