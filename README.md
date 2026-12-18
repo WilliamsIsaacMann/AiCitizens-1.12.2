@@ -118,6 +118,22 @@ All builds, tests and launcher runs happen in **GitHub Actions** (see `.github/w
 Unit tests cover the pure logic (name naturalness, recording summarization, profile
 repair/validation, AI reply parsing, seeded variation) and run without a Minecraft runtime.
 
+### Verified in CI
+
+- **build** - compiles the mod and runs the JUnit suite.
+- **runtime-test** - boots the real 1.12.2 Forge launcher with the mod staged and asserts
+  `AICITIZENS_TEST_RESULT: PASS` from the offline self-test.
+- **server-test** - boots a dedicated dev server with the live probe enabled and asserts
+  `AICITIZENS_SERVER_TEST_RESULT: PASS`, which means:
+  - `Tom12` joined the server player list (the source of the tab-list entry),
+  - the citizen mined a placed stone block through the vanilla interaction path,
+  - the citizen picked up a dropped item through vanilla collision,
+  - those same actions were captured by the recorder, summarized, and generalized into a
+    valid behavior profile.
+
+AI generalization itself needs a configured endpoint/key, so CI exercises its parsing and
+validation logic rather than a live model call.
+
 ## Inspirations
 
 Built in the same workspace style as the author's earlier 1.12.2 mods **AI Task** (in-game LLM
