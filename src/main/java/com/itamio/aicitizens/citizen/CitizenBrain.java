@@ -45,6 +45,7 @@ public final class CitizenBrain {
     private int pauseTicks;
     private int collectTicks;
     private int stuckTicks;
+    private int lastProgress;
     private int pathWaypoints;
     private double lastX;
     private double lastZ;
@@ -228,26 +229,23 @@ public final class CitizenBrain {
 
         // Local scan first: the citizen is usually already inside the work area.
         BlockPos origin = player.getPosition();
-        for (int dx = -12; dx <= 12 && budget > 0; dx++) {
-            for (int dz = -12; dz <= 12 && budget > 0; dz++) {
-                for (int dy = -6; dy <= 6 && budget > 0; dy++) {
-                    budget--;
-                    BlockPos pos = origin.add(dx, dy, dz);
-                    if (!region.contains(pos.getX(), pos.getY(), pos.getZ())) {
-                        continue;
-                    }
-                    if (!isValidTarget(player, pos)) {
-                        continue;
-                    }
-                    double distance = distanceSq(player, pos);
-                    if (distance < nearestDistance) {
-                        nearestDistance = distance;
-                        nearest = pos;
-                    }
-                    if (candidates.size() < 16) {
-                        candidates.add(pos);
-                    }
-                }
+        Random localRandom = citizen.random;
+        for (int i = 0; i < 250 && budget > 0; i++) {
+            budget--;
+            BlockPos pos = origin.add(localRandom.nextInt(25) - 12, localRandom.nextInt(13) - 6, localRandom.nextInt(25) - 12);
+            if (!region.contains(pos.getX(), pos.getY(), pos.getZ())) {
+                continue;
+            }
+            if (!isValidTarget(player, pos)) {
+                continue;
+            }
+            double distance = distanceSq(player, pos);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = pos;
+            }
+            if (candidates.size() < 16) {
+                candidates.add(pos);
             }
         }
 
@@ -565,12 +563,19 @@ public final class CitizenBrain {
     }
 
     private void trackStuck(EntityPlayerMP player) {
+        if (minedThisGoal != lastProgress) {
+            lastProgress = minedThisGoal;
+            stuckTicks = 0;
+            lastX = player.posX;
+            lastZ = player.posZ;
+            return;
+        }
         double moved = Math.abs(player.posX - lastX) + Math.abs(player.posZ - lastZ);
         lastX = player.posX;
         lastZ = player.posZ;
-        if (moved < 0.02D && goal != null && state != State.PAUSE) {
+        if (moved < 0.02D && goal != null && state != State.PAUSE && state != State.COLLECT) {
             stuckTicks++;
-            if (stuckTicks > 240) {
+            if (stuckTicks > 300) {
                 failGoal("stuck");
             }
         } else {

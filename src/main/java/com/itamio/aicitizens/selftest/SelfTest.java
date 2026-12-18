@@ -7,6 +7,7 @@ import com.itamio.aicitizens.citizen.CitizenManager;
 import com.itamio.aicitizens.citizen.NameGenerator;
 import com.itamio.aicitizens.generalization.BehaviorProfile;
 import com.itamio.aicitizens.generalization.LocalGeneralizer;
+import com.itamio.aicitizens.recording.RecordingManager;
 import com.itamio.aicitizens.recording.RecordedEvent;
 import com.itamio.aicitizens.recording.RecordingData;
 import com.itamio.aicitizens.recording.RecordingSummarizer;
@@ -193,6 +194,7 @@ public final class SelfTest {
         private EntityPlayerMP citizen;
         private BlockPos testPos;
         private EntityItem itemEntity;
+        private String recordingId;
 
         private ServerProbe(MinecraftServer server, String name) {
             this.server = server;
@@ -206,15 +208,17 @@ public final class SelfTest {
             }
             tick++;
             try {
-                if (tick == 20) {
+                if (tick == 5) {
                     citizen = server.getPlayerList().getPlayerByUsername(name);
                     check("tab_list_entry", citizen != null);
                     if (citizen != null) {
-                        citizen.inventory.setInventorySlotContents(0, new ItemStack(Items.STONE_PICKAXE));
-                        citizen.inventory.currentItem = 0;
-                        testPos = citizen.getPosition().add(3, 0, 0);
-                        citizen.world.setBlockState(testPos, Blocks.STONE.getDefaultState());
+                        recordingId = RecordingManager.start(citizen, "server selftest recording");
                     }
+                } else if (tick == 20 && citizen != null) {
+                    citizen.inventory.setInventorySlotContents(0, new ItemStack(Items.STONE_PICKAXE));
+                    citizen.inventory.currentItem = 0;
+                    testPos = citizen.getPosition().add(3, 0, 0);
+                    citizen.world.setBlockState(testPos, Blocks.STONE.getDefaultState());
                 } else if (tick == 40 && citizen != null) {
                     citizen.interactionManager.tryHarvestBlock(testPos);
                     check("mining", citizen.world.isAirBlock(testPos));
@@ -225,14 +229,49 @@ public final class SelfTest {
                     citizen.world.spawnEntity(itemEntity);
                 } else if (tick == 140) {
                     check("pickup", citizen != null && (itemEntity == null || itemEntity.isDead || hasDirt()));
+                } else if (tick == 180) {
+                    checkRecording();
                     finish();
-                } else if (tick > 500) {
+                } else if (tick > 600) {
                     check("timeout", false);
                     finish();
                 }
             } catch (Throwable failure) {
                 check("exception " + failure, false);
                 finish();
+            }
+        }
+
+        /** End-to-end: the real events above must survive recording -> summary -> generalization. */
+        private void checkRecording() {
+            if (citizen == null || recordingId == null) {
+                check("recording_started", false);
+                return;
+            }
+            try {
+                RecordingData data = RecordingManager.stop(citizen);
+                check("recording_saved", data != null);
+                if (data == null) {
+                    return;
+                }
+                int breaks = 0;
+                int pickups = 0;
+                for (RecordedEvent recorded : data.events) {
+                    if ("break".equals(recorded.type)) {
+                        breaks++;
+                    } else if ("pickup".equals(recorded.type)) {
+                        pickups++;
+                    }
+                }
+                check("recording_break_captured", breaks > 0);
+                check("recording_pickup_captured", pickups > 0);
+                RecordingSummarizer.Summary summary = RecordingSummarizer.summarize(data);
+                check("recording_summary_targets", !summary.targetBlocks.isEmpty());
+                BehaviorProfile generalized = LocalGeneralizer.derive(data, "selftest mining",
+                        "server_probe_profile", new Random(9));
+                check("generalized_profile_valid", generalized.validate(4_000_000).isEmpty());
+            } catch (Throwable failure) {
+                check("recording_exception " + failure, false);
             }
         }
 

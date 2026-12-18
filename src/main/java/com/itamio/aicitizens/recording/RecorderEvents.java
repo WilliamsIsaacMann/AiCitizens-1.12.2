@@ -103,7 +103,11 @@ public final class RecorderEvents {
             BlockPos pos = snapshot.getPos();
             RecordedEvent recorded = RecordedEvent.at("place", player.world.getTotalWorldTime(), player.dimension,
                     pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-            recorded.block = String.valueOf(snapshot.getCurrentBlock().getBlock().getRegistryName());
+            net.minecraft.block.state.IBlockState placed = snapshot.getCurrentBlock();
+            if (placed == null) {
+                placed = snapshot.getReplacedBlock();
+            }
+            recorded.block = placed == null ? "unknown" : String.valueOf(placed.getBlock().getRegistryName());
             RecordingManager.record(player, recorded);
         }
     }
