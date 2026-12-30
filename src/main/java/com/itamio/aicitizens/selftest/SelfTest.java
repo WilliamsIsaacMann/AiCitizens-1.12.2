@@ -412,7 +412,7 @@ public final class SelfTest {
                     case 3:
                         if (awaitPending("besttool")) {
                             check("besttool_picks_diamond", lastResult().contains("diamond_pickaxe"));
-                            ItemStack held = eggCitizen.inventory.getStackInSlot(eggCitizen.inventory.currentItem);
+                            ItemStack held = eggCitizen.entity.inventory.getStackInSlot(eggCitizen.entity.inventory.currentItem);
                             check("besttool_equipped", held != null && !held.isEmpty() && held.getItem() == Items.DIAMOND_PICKAXE);
                             queue("say hello from the probe");
                             phase = 4;
@@ -430,8 +430,8 @@ public final class SelfTest {
                     case 5:
                         if (awaitPending("walk")) {
                             check("walk_arrived", lastResult().contains("arrived"));
-                            double dx = eggCitizen.posX - (platform.getX() - 2 + 0.5D);
-                            double dz = eggCitizen.posZ - (platform.getZ() - 2 + 0.5D);
+                            double dx = eggCitizen.entity.posX - (platform.getX() - 2 + 0.5D);
+                            double dz = eggCitizen.entity.posZ - (platform.getZ() - 2 + 0.5D);
                             check("walk_position", dx * dx + dz * dz < 4.0D);
                             digA = platform.add(2, 0, 0);
                             digB = platform.add(2, 0, 1);
