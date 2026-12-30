@@ -66,6 +66,11 @@ public final class CitizenBrain {
         if (player == null || player.isDead || !player.isEntityAlive() || player.world == null) {
             return;
         }
+        // Programmed scripts (from the AI programmer or /aic script) run before the
+        // profile state machine; while a script is active the profile brain pauses.
+        if (citizen.scriptRunner != null && citizen.scriptRunner.tick(citizen, player)) {
+            return;
+        }
         if (pauseTicks > 0) {
             pauseTicks--;
             state = State.PAUSE;

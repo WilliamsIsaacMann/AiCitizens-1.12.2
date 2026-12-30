@@ -90,8 +90,7 @@ public final class Generalizer {
     private static BehaviorProfile fromAi(MinecraftServer server, RecordingData data, String description, Set<String> taken) throws Exception {
         RecordingSummarizer.Summary summary = RecordingSummarizer.summarize(data);
         String snapshot = data.snapshot == null ? "{}" : JsonFiles.GSON.toJson(data.snapshot);
-        AiClient client = new AiClient(AiCitizensConfig.resolveBaseUrl(), AiCitizensConfig.resolveApiKey(),
-                AiCitizensConfig.resolveModel(), AiCitizensConfig.timeoutSeconds * 1000);
+        AiClient client = AiClient.fromConfig();
         String reply = client.chat(AiPrompts.system(), AiPrompts.user(description, summary.toJson(), snapshot,
                 AiCitizensConfig.maxRegionVolume));
         String json = AiClient.extractJsonObject(reply);

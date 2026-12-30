@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "aicitizens:items/citizen_spawn_egg"
+  }
+}

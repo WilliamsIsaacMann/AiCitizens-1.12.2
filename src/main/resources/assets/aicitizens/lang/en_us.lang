@@ -1,1 +1,2 @@
-commands.aic.usage=/aic record start|stop|status, generalize, spawn, citizens, stop, config
+commands.aic.usage=/aic help | buy egg [count] | money [give <player> <amount>] | ai <citizen> <instruction> | script <citizen> <commands> | halt <citizen> | spawn <profile> [name] | citizens | config
+item.aicitizens.citizen_spawn_egg.name=Citizen Spawn Egg
