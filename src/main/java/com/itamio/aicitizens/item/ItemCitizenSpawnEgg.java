@@ -7,6 +7,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
@@ -23,20 +24,20 @@ import net.minecraft.world.World;
  */
 public final class ItemCitizenSpawnEgg extends Item {
     @Override
-    public EnumActionResult onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
+    public ActionResult<ItemStack> onItemRightClick(World world, EntityPlayer player, EnumHand hand) {
         if (world == null || player == null) {
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.PASS, player == null ? ItemStack.EMPTY : player.getHeldItem(hand));
         }
         if (world.isRemote) {
-            return EnumActionResult.SUCCESS;
+            return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, player.getHeldItem(hand));
         }
         if (!(player instanceof EntityPlayerMP)) {
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.PASS, ItemStack.EMPTY);
         }
         EntityPlayerMP mp = (EntityPlayerMP) player;
         ItemStack stack = mp.getHeldItem(hand);
         if (stack == null || stack.isEmpty() || stack.getItem() != ItemBank.SPAWN_EGG) {
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.PASS, stack == null ? ItemStack.EMPTY : stack);
         }
         Vec3d eye = mp.getPositionEyes(1.0F);
         Vec3d look = mp.getLookVec();
@@ -44,12 +45,12 @@ public final class ItemCitizenSpawnEgg extends Item {
         RayTraceResult hit = world.rayTraceBlocks(eye, end, false, true, false);
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK || hit.getBlockPos() == null || hit.sideHit == null) {
             mp.sendMessage(new TextComponentString("\u00a7c[Ai Citizens] Aim at a block to spawn a citizen there."));
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.FAIL, stack);
         }
         BlockPos clicked = hit.getBlockPos().offset(hit.sideHit);
         MinecraftServer server = mp.getServer();
         if (server == null) {
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.PASS, stack);
         }
         try {
             CitizenPlayer citizen = CitizenManager.instance().spawnFromEgg(server, mp, clicked);
@@ -61,10 +62,10 @@ public final class ItemCitizenSpawnEgg extends Item {
                     + ", " + (int) Math.floor(citizen.spawnZ) + "). Its spawn point is set there."));
             mp.sendMessage(new TextComponentString("\u00a77Program it with \u00a7f/aic ai " + citizen.name
                     + " <what to do>\u00a77 or chat \u00a7f@" + citizen.name + " <what to do>"));
-            return EnumActionResult.SUCCESS;
+            return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, stack);
         } catch (Throwable failure) {
             mp.sendMessage(new TextComponentString("\u00a7c[Ai Citizens] Could not spawn citizen: " + failure.getMessage()));
-            return EnumActionResult.PASS;
+            return new ActionResult<ItemStack>(EnumActionResult.FAIL, stack);
         }
     }
 }

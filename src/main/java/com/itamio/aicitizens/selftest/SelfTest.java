@@ -239,7 +239,7 @@ public final class SelfTest {
         // Extended feature probe state.
         private int phase;
         private int phaseTick;
-        private EntityPlayerMP eggCitizen;
+        private CitizenPlayer eggCitizen;
         private String eggName;
         private double eggSpawnX;
         private double eggSpawnY;
