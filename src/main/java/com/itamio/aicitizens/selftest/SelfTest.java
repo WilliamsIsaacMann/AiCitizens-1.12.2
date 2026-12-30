@@ -137,7 +137,7 @@ public final class SelfTest {
                 "beam-contributor".equals(ProviderCatalog.get("opencode-go").defaultModel));
         ok &= check(details, "legacy model constant", "subq-savant-1.4-free".equals(AiCitizensConfig.LEGACY_DEFAULT_MODEL));
         ok &= check(details, "$pos space expansion", "go 10 64 -5 ".equals(PosExpander.expandTrailingSpace("go $pos ", 10, 64, -5)));
-        ok &= check(details, "$pos bare expansion", "10 64 -5".equals(PosExpander.expand("at $pos", 10, 64, -5)));
+        ok &= check(details, "$pos bare expansion", "10 64 -5".equals(PosExpander.expand("$pos", 10, 64, -5)));
         ok &= check(details, "script split", ScriptParser.splitScript("say hi; walk 1 2 3").size() == 2);
         ok &= check(details, "block filter", ScriptParser.matchesBlockFilter("minecraft:stone", "stone")
                 && !ScriptParser.matchesBlockFilter("minecraft:dirt", "stone"));
