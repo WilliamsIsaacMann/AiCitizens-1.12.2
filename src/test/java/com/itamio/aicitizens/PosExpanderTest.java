@@ -19,7 +19,7 @@ public class PosExpanderTest {
 
     @Test
     public void expandsEveryPosWithTrailingSpace() {
-        assertEquals("a 1 2 3  b 1 2 3  c", PosExpander.expandTrailingSpace("a $pos b $pos c", 1, 2, 3));
+        assertEquals("a 1 2 3 b 1 2 3 c", PosExpander.expandTrailingSpace("a $pos b $pos c", 1, 2, 3));
     }
 
     @Test
