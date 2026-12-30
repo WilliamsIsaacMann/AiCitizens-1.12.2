@@ -15,7 +15,14 @@ public final class ClientChatEvents {
     @SubscribeEvent
     public void onGuiOpen(GuiOpenEvent event) {
         GuiScreen gui = event == null ? null : event.getGui();
-        if (gui == null || gui instanceof GuiChatLong || gui.getClass() != GuiChat.class) {
+        if (gui == null || gui instanceof GuiChatLong) {
+            return;
+        }
+        // Take over vanilla chat AND AITask's long-chat screen (whichever GuiOpen
+        // handler fires first) so $pos and @citizen work identically with both mods.
+        boolean vanillaChat = gui.getClass() == GuiChat.class;
+        boolean aiTaskLongChat = "com.itamio.aitask.client.GuiChatLong".equals(gui.getClass().getName());
+        if (!vanillaChat && !aiTaskLongChat) {
             return;
         }
         String prefix = Keyboard.isKeyDown(Minecraft.getMinecraft().gameSettings.keyBindCommand.getKeyCode()) ? "/" : "";
